@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة تقدم تطوير المقررات</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-light: #3b82f6;
+      --secondary: #10b981;
+      --accent: #f59e0b;
+      --background: #f9fafb;
+      --card-bg: #ffffff;
+      --text: #1f2937;
+      --text-light: #6b7280;
+      --border: #e5e7eb;
+      --shadow: 0 4px 15px rgba(0,0,0,0.1);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: linear-gradient(135deg, var(--background), #e0e7ff);
+      margin: 0;
+      padding: 20px;
+      color: var(--text);
+      min-height: 100vh;
+      animation: fadeIn 1s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding: 20px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+      animation: slideDown 0.8s ease-out;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-50px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      color: var(--primary);
+      margin-bottom: 10px;
+      font-size: 2.2rem;
+    }
+
+    .last-update {
+      background: linear-gradient(135deg, #1e40af, #3b82f6);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 10px;
+      margin-top: 15px;
+      font-weight: 600;
+      animation: pulse 2s infinite;
+      box-shadow: 0 4px 12px rgba(30, 64, 175, 0.3);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); box-shadow: 0 4px 12px rgba(30, 64, 175, 0.3); }
+      50% { transform: scale(1.02); box-shadow: 0 6px 20px rgba(30, 64, 175, 0.4); }
+      100% { transform: scale(1); box-shadow: 0 4px 12px rgba(30, 64, 175, 0.3); }
+    }
+
+    .sync-section {
+      background: #f0f9ff;
+      border: 2px solid #0ea5e9;
+      border-radius: 15px;
+      padding: 20px;
+      margin: 20px 0;
+      text-align: center;
+      animation: slideUp 0.6s ease-out 0.4s both;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .sync-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 15px;
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    .sync-online {
+      color: #10b981;
+    }
+
+    .sync-offline {
+      color: #ef4444;
+    }
+
+    .sync-connecting {
+      color: #f59e0b;
+      animation: pulse 1.5s infinite;
+    }
+
+    .auto-sync-info {
+      background: #ecfdf5;
+      border: 1px solid #10b981;
+      border-radius: 10px;
+      padding: 15px;
+      margin-top: 15px;
+      color: #065f46;
+      font-size: 0.9rem;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 25px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 25px;
+      text-align: center;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+      overflow: hidden;
+      animation: cardAppear 0.6s ease-out forwards;
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    @keyframes cardAppear {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card:nth-child(1) { animation-delay: 0.1s; }
+    .card:nth-child(2) { animation-delay: 0.2s; }
+    .card:nth-child(3) { animation-delay: 0.3s; }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--primary-light));
+      transform: scaleX(0);
+      transition: transform 0.4s ease;
+    }
+
+    .card:hover::before {
+      transform: scaleX(1);
+    }
+
+    .card:hover {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card h2 {
+      color: var(--primary);
+      font-size: 1.5rem;
+    }
+
+    .total-progress {
+      background: var(--primary-light);
+      color: white;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .circle-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 15px;
+      justify-items: center;
+      margin-bottom: 20px;
+    }
+
+    .stage-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      transition: transform 0.3s ease;
+    }
+
+    .stage-wrapper:hover {
+      transform: translateY(-5px);
+    }
+
+    .circle {
+      position: relative;
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: conic-gradient(var(--primary-light) var(--percent), var(--border) 0);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: var(--primary);
+      font-size: 14px;
+      transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      margin-bottom: 8px;
+      animation: circleRotate 1s ease-out;
+    }
+
+    @keyframes circleRotate {
+      from { transform: rotate(-180deg) scale(0.8); }
+      to { transform: rotate(0) scale(1); }
+    }
+
+    .circle span {
+      position: absolute;
+      background: white;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+    }
+
+    .circle:hover span {
+      transform: scale(1.1);
+      box-shadow: inset 0 4px 8px rgba(0,0,0,0.15);
+    }
+
+    label {
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: var(--text-light);
+      font-weight: 600;
+      transition: color 0.3s ease;
+    }
+
+    .stage-wrapper:hover label {
+      color: var(--primary);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    input {
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+      width: 100%;
+      font-family: 'Cairo', sans-serif;
+      transition: all 0.3s ease;
+      animation: inputGlow 3s infinite;
+    }
+
+    @keyframes inputGlow {
+      0%, 100% { box-shadow: 0 0 5px rgba(59, 130, 246, 0.3); }
+      50% { box-shadow: 0 0 15px rgba(59, 130, 246, 0.6); }
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary-light);
+      transform: scale(1.05);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+      animation: none;
+    }
+
+    .course-link {
+      margin-top: 10px;
+      direction: ltr;
+      text-align: right;
+      font-size: 12px;
+    }
+
+    .course-link::placeholder {
+      text-align: right;
+      direction: rtl;
+    }
+
+    .progress-summary {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 15px;
+      margin-top: 15px;
+      text-align: right;
+      transition: all 0.3s ease;
+      animation: slideUp 0.5s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card:hover .progress-summary {
+      background: linear-gradient(135deg, #f8fafc, #e0e7ff);
+      transform: translateY(-5px);
+    }
+
+    .progress-summary h3 {
+      color: var(--primary);
+      margin-bottom: 10px;
+      font-size: 1.1rem;
+    }
+
+    .progress-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      transition: transform 0.3s ease;
+    }
+
+    .progress-item:hover {
+      transform: translateX(-5px);
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      margin-top: 5px;
+      overflow: hidden;
+      transition: all 0.5s ease;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-light), var(--primary));
+      border-radius: 4px;
+      transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
+
+    .course-link-display {
+      margin-top: 10px;
+      text-align: center;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .course-link-display a {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(135deg, #f1f5f9, #e0e7ff);
+      padding: 8px 15px;
+      border-radius: 6px;
+      font-size: 14px;
+      color: var(--primary);
+      text-decoration: none;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .course-link-display a::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    .course-link-display a:hover::before {
+      left: 100%;
+    }
+
+    .course-link-display a:hover {
+      background: var(--primary-light);
+      color: white;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(59, 130, 246, 0.3);
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--text-light);
+      font-size: 0.9rem;
+      padding: 15px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+      animation: fadeIn 1s ease 0.5s both;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Cairo', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, var(--text-light), #6b7280);
+      color: white;
+      box-shadow: 0 4px 15px rgba(107, 114, 128, 0.3);
+    }
+
+    .btn-secondary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(107, 114, 128, 0.4);
+    }
+
+    .save-indicator {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--success);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+      z-index: 1000;
+      animation: slideInRight 0.5s ease, slideOutRight 0.5s ease 2s forwards;
+      display: none;
+    }
+
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes slideOutRight {
+      from { transform: translateX(0); opacity: 1; }
+      to { transform: translateX(100%); opacity: 0; }
+    }
+
+    /* البوب أب المخصص */
+    .custom-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(5px);
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      max-width: 450px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+      animation: modalAppear 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      border: 2px solid rgba(59, 130, 246, 0.1);
+    }
+
+    @keyframes modalAppear {
+      from { opacity: 0; transform: scale(0.8) translateY(-20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-title {
+      color: var(--primary);
+      margin-bottom: 15px;
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .modal-message {
+      margin-bottom: 25px;
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 1.1rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .modal-btn {
+      padding: 12px 30px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Cairo', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 1rem;
+      min-width: 100px;
+    }
+
+    .modal-btn-confirm {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: white;
+      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+    }
+
+    .modal-btn-confirm:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+    }
+
+    .modal-btn-cancel {
+      background: linear-gradient(135deg, var(--text-light), #6b7280);
+      color: white;
+      box-shadow: 0 4px 15px rgba(107, 114, 128, 0.3);
+    }
+
+    .modal-btn-cancel:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(107, 114, 128, 0.4);
+    }
+
+    @media (max-width: 768px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+      
+      .circle-container {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      .actions, .modal-actions {
+        flex-direction: column;
+      }
+      
+      .modal-actions {
+        gap: 10px;
+      }
+      
+      .modal-btn {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .circle-container {
+        grid-template-columns: 1fr;
+      }
+      
+      h1 {
+        font-size: 1.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1><i class="fas fa-chart-line"></i> لوحة تقدم تطوير المقررات</h1>
+      <div class="last-update" id="lastUpdate">
+        <i class="fas fa-clock"></i> آخر تحديث: <span id="updateTime">لم يتم تحديث البيانات بعد</span>
+      </div>
+    </header>
+    
+    <!-- قسم المزامنة -->
+    <div class="sync-section">
+      <div class="sync-status" id="syncStatus">
+        <i class="fas fa-cloud sync-connecting"></i>
+        <span>جاري التحقق من الاتصال...</span>
+      </div>
+      <div class="auto-sync-info">
+        <i class="fas fa-sync-alt"></i>
+        <strong>المزامنة التلقائية مفعلة</strong> - يتم تحديث البيانات كل 5 ثواني تلقائياً بين جميع الأجهزة
+      </div>
+    </div>
+    
+    <!-- لوحة المقررات -->
+    <div class="dashboard" id="dashboard"></div>
+    
+    <div class="actions">
+      <button class="btn btn-primary" id="saveBtn">
+        <i class="fas fa-save"></i> حفظ البيانات
+      </button>
+      <button class="btn btn-secondary" id="resetBtn">
+        <i class="fas fa-redo"></i> إعادة تعيين الكل
+      </button>
+    </div>
+    
+    <div class="footer">
+      <p><i class="fas fa-info-circle"></i> البيانات متزامنة تلقائياً مع السحابة وجميع الأجهزة</p>
+    </div>
+  </div>
+
+  <!-- مؤشر الحفظ -->
+  <div class="save-indicator" id="saveIndicator">
+    <i class="fas fa-check-circle"></i> تم حفظ البيانات بنجاح
+  </div>
+
+  <!-- البوب أب المخصص -->
+  <div class="custom-modal" id="customModal">
+    <div class="modal-content">
+      <h3 class="modal-title" id="modalTitle">تأكيد الإجراء</h3>
+      <p class="modal-message" id="modalMessage">هل أنت متأكد من أنك تريد متابعة هذا الإجراء؟</p>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-confirm" id="modalConfirm">نعم</button>
+        <button class="modal-btn modal-btn-cancel" id="modalCancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const courses = [
+      { name: 'العقيدة', lessons: 11, color: '#3b82f6' },
+      { name: 'القرآن', lessons: 15, color: '#10b981' },
+      { name: 'مقاصد الشريعة', lessons: 8, color: '#f59e0b' }
+    ];
+
+    const stages = [
+      { key: 'graphic', label: '🎨 الجرافيك', color: '#8b5cf6', icon: 'fas fa-palette' },
+      { key: 'storyboard', label: '📄 الستوري بورد', color: '#06b6d4', icon: 'fas fa-clipboard-list' },
+      { key: 'audio', label: '🎤 الصوت', color: '#ef4444', icon: 'fas fa-microphone' },
+      { key: 'motion', label: '🎬 الموشن', color: '#f97316', icon: 'fas fa-film' },
+      { key: 'articulate', label: '💻 التطوير', color: '#84cc16', icon: 'fas fa-laptop-code' }
+    ];
+
+    // ⚡ إعدادات السحابة - تم تحديثها بمعلوماتك
+    const CLOUD_CONFIG = {
+      baseURL: 'https://api.jsonbin.io/v3/b',
+      binId: '690beeebae596e708f475255', // Bin ID الخاص بك
+      headers: {
+        'X-Master-Key': '$2a$10$zXD6PaAmZ016yfsN/9HiIOb5ZN3eWHQnsn.50cwNEBXn9UlKePijG', // Master Key الخاص بك
+        'Content-Type': 'application/json'
+      }
+    };
+
+    // عناصر DOM
+    const dashboard = document.getElementById('dashboard');
+    const saveBtn = document.getElementById('saveBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const lastUpdate = document.getElementById('updateTime');
+    const saveIndicator = document.getElementById('saveIndicator');
+    const syncStatus = document.getElementById('syncStatus');
+    const customModal = document.getElementById('customModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMessage = document.getElementById('modalMessage');
+    const modalConfirm = document.getElementById('modalConfirm');
+    const modalCancel = document.getElementById('modalCancel');
+
+    let modalResolve = null;
+    let lastSyncTime = 0;
+    let autoSyncInterval = null;
+
+    // تحديث وقت آخر تحديث
+    function updateLastUpdateTime() {
+      const now = new Date();
+      const date = now.toLocaleDateString('ar-EG');
+      const time = now.toLocaleTimeString('ar-EG');
+      lastUpdate.textContent = `${date} - ${time}`;
+      localStorage.setItem('lastUpdate', now.toISOString());
+    }
+
+    // تحميل وقت آخر تحديث
+    function loadLastUpdateTime() {
+      const lastUpdateTime = localStorage.getItem('lastUpdate');
+      if (lastUpdateTime) {
+        const date = new Date(lastUpdateTime);
+        const formattedDate = date.toLocaleDateString('ar-EG');
+        const formattedTime = date.toLocaleTimeString('ar-EG');
+        lastUpdate.textContent = `${formattedDate} - ${formattedTime}`;
+      }
+    }
+
+    // تحميل البيانات المحفوظة
+    function loadData(courseName) {
+      const data = localStorage.getItem(`progress_${courseName}`);
+      return data ? JSON.parse(data) : {};
+    }
+
+    // حفظ البيانات
+    function saveData(courseName, data) {
+      localStorage.setItem(`progress_${courseName}`, JSON.stringify(data));
+    }
+
+    // حفظ جميع البيانات مع المزامنة التلقائية
+    function saveAllData() {
+      courses.forEach(course => {
+        const progressData = {};
+        stages.forEach(stage => {
+          const input = document.getElementById(`${course.name}-${stage.key}`);
+          if (input) {
+            progressData[stage.key] = parseInt(input.value) || 0;
+          }
+        });
+        
+        const courseLinkInput = document.getElementById(`${course.name}-link`);
+        if (courseLinkInput) {
+          progressData.course_link = courseLinkInput.value;
+        }
+        
+        saveData(course.name, progressData);
+      });
+      
+      updateLastUpdateTime();
+      showSaveIndicator('تم حفظ البيانات بنجاح');
+      
+      // مزامنة تلقائية مع السحابة
+      autoSyncWithCloud();
+    }
+
+    // إظهار مؤشر الحفظ
+    function showSaveIndicator(message = 'تم حفظ البيانات بنجاح') {
+      saveIndicator.innerHTML = `<i class="fas fa-check-circle"></i> ${message}`;
+      saveIndicator.style.display = 'block';
+      setTimeout(() => {
+        saveIndicator.style.display = 'none';
+      }, 2500);
+    }
+
+    // إعادة تعيين جميع البيانات
+    function resetAllData() {
+      showModal('تأكيد إعادة التعيين', 'هل أنت متأكد من أنك تريد إعادة تعيين جميع البيانات لجميع المقررات؟ سيتم حذف كل التقدم المحفوظ.', 'confirm').then(confirmed => {
+        if (confirmed) {
+          courses.forEach(course => {
+            stages.forEach(stage => {
+              const input = document.getElementById(`${course.name}-${stage.key}`);
+              const circle = document.getElementById(`${course.name}-${stage.key}-circle`);
+              
+              if (input) {
+                input.value = 0;
+              }
+              if (circle) {
+                updateCircle(circle, 0, course.lessons);
+              }
+            });
+            
+            const courseLinkInput = document.getElementById(`${course.name}-link`);
+            if (courseLinkInput) {
+              courseLinkInput.value = '';
+            }
+            
+            localStorage.removeItem(`progress_${course.name}`);
+            updateTotalProgress(course);
+            updateCourseLink(course);
+          });
+          
+          updateLastUpdateTime();
+          showSaveIndicator('تم إعادة تعيين البيانات بنجاح');
+          
+          // مزامنة تلقائية مع السحابة
+          autoSyncWithCloud();
+        }
+      });
+    }
+
+    // المزامنة التلقائية مع السحابة
+    async function autoSyncWithCloud() {
+      const now = Date.now();
+      // منع المزامنة المتكررة في وقت قصير
+      if (now - lastSyncTime < 2000) return;
+      
+      lastSyncTime = now;
+      
+      try {
+        const allData = getAllData();
+        await axios.put(
+          `${CLOUD_CONFIG.baseURL}/${CLOUD_CONFIG.binId}`, 
+          allData, 
+          { headers: CLOUD_CONFIG.headers }
+        );
+        updateSyncStatus('online', 'متصل بالسحابة');
+      } catch (error) {
+        console.log('فشل في المزامنة التلقائية:', error.message);
+      }
+    }
+
+    // جلب البيانات من السحابة تلقائياً
+    async function autoDownloadFromCloud() {
+      try {
+        const response = await axios.get(
+          `${CLOUD_CONFIG.baseURL}/${CLOUD_CONFIG.binId}/latest`, 
+          { headers: CLOUD_CONFIG.headers }
+        );
+        
+        const cloudData = response.data.record;
+        const localData = getAllData();
+        
+        // تحديث البيانات فقط إذا كانت أحدث
+        if (shouldUpdateData(localData, cloudData)) {
+          setAllData(cloudData);
+          createDashboard();
+          updateSyncStatus('online', 'متصل بالسحابة');
+          showSaveIndicator('تم تحديث البيانات من السحابة');
+        }
+      } catch (error) {
+        console.log('فشل في جلب البيانات التلقائي:', error.message);
+      }
+    }
+
+    // التحقق إذا كان يجب تحديث البيانات
+    function shouldUpdateData(localData, cloudData) {
+      if (!cloudData.metadata || !localData.metadata) return true;
+      
+      const localTime = new Date(localData.metadata.lastSync || 0);
+      const cloudTime = new Date(cloudData.metadata.lastSync || 0);
+      
+      return cloudTime > localTime;
+    }
+
+    // الحصول على جميع البيانات
+    function getAllData() {
+      const allData = {};
+      courses.forEach(course => {
+        allData[course.name] = loadData(course.name);
+      });
+      allData.metadata = {
+        lastSync: new Date().toISOString(),
+        version: '1.0',
+        courses: courses.map(c => c.name)
+      };
+      return allData;
+    }
+
+    // تعيين جميع البيانات
+    function setAllData(data) {
+      courses.forEach(course => {
+        if (data[course.name]) {
+          saveData(course.name, data[course.name]);
+        }
+      });
+    }
+
+    // تحديث حالة المزامنة
+    function updateSyncStatus(status, message = '') {
+      const statusElement = document.getElementById('syncStatus');
+      switch(status) {
+        case 'online':
+          statusElement.innerHTML = '<i class="fas fa-cloud sync-online"></i><span>الحالة: متصل بالسحابة</span>';
+          break;
+        case 'offline':
+          statusElement.innerHTML = '<i class="fas fa-cloud sync-offline"></i><span>الحالة: غير متصل</span>';
+          break;
+        case 'connecting':
+          statusElement.innerHTML = '<i class="fas fa-cloud sync-connecting"></i><span>الحالة: جاري الاتصال...</span>';
+          break;
+        default:
+          statusElement.innerHTML = `<i class="fas fa-cloud"></i><span>${message}</span>`;
+      }
+    }
+
+    // اختبار الاتصال بالسحابة
+    async function testCloudConnection() {
+      try {
+        updateSyncStatus('connecting', 'جاري التحقق من الاتصال...');
+        await axios.get(`${CLOUD_CONFIG.baseURL}/${CLOUD_CONFIG.binId}`, {
+          headers: CLOUD_CONFIG.headers
+        });
+        updateSyncStatus('online', 'متصل بالسحابة');
+        
+        // بدء المزامنة التلقائية
+        startAutoSync();
+      } catch (error) {
+        updateSyncStatus('offline', 'غير متصل بالسحابة');
+      }
+    }
+
+    // بدء المزامنة التلقائية
+    function startAutoSync() {
+      // جلب البيانات فوراً
+      autoDownloadFromCloud();
+      
+      // تحديث كل 5 ثواني
+      if (autoSyncInterval) clearInterval(autoSyncInterval);
+      autoSyncInterval = setInterval(() => {
+        autoDownloadFromCloud();
+      }, 5000); // 5 ثواني
+    }
+
+    // باقي الدوال تبقى كما هي...
+    function calculateTotalProgress(course, progressData) {
+      let totalCompleted = 0;
+      let totalPossible = stages.length * course.lessons;
+      
+      stages.forEach(stage => {
+        const completed = progressData[stage.key] || 0;
+        totalCompleted += completed;
+      });
+      
+      return Math.min(100, Math.round((totalCompleted / totalPossible) * 100));
+    }
+
+    function calculateFullyCompleted(course, progressData) {
+      let fullyCompleted = 0;
+      for (let i = 0; i < course.lessons; i++) {
+        let lessonCompleted = true;
+        stages.forEach(stage => {
+          const completed = progressData[stage.key] || 0;
+          if (completed <= i) {
+            lessonCompleted = false;
+          }
+        });
+        if (lessonCompleted) fullyCompleted++;
+      }
+      return fullyCompleted;
+    }
+
+    function createDashboard() {
+      dashboard.innerHTML = '';
+      
+      courses.forEach(course => {
+        const progressData = loadData(course.name);
+        
+        const card = document.createElement('div');
+        card.className = 'card';
+        
+        const cardHeader = document.createElement('div');
+        cardHeader.className = 'card-header';
+        
+        const title = document.createElement('h2');
+        title.textContent = course.name;
+        
+        const totalProgress = document.createElement('div');
+        totalProgress.className = 'total-progress';
+        totalProgress.textContent = '0%';
+        totalProgress.id = `total-${course.name}`;
+        
+        cardHeader.appendChild(title);
+        cardHeader.appendChild(totalProgress);
+        card.appendChild(cardHeader);
+        
+        const circleContainer = document.createElement('div');
+        circleContainer.className = 'circle-container';
+
+        stages.forEach(stage => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'stage-wrapper';
+          
+          const label = document.createElement('label');
+          label.textContent = stage.label;
+          label.htmlFor = `${course.name}-${stage.key}`;
+          
+          const inputGroup = document.createElement('div');
+          inputGroup.className = 'input-group';
+          
+          const input = document.createElement('input');
+          input.type = 'number';
+          input.min = 0;
+          input.max = course.lessons;
+          input.placeholder = `0-${course.lessons}`;
+          input.id = `${course.name}-${stage.key}`;
+          input.value = progressData[stage.key] || 0;
+          
+          input.addEventListener('input', function() {
+            let value = parseInt(this.value) || 0;
+            if (value > course.lessons) {
+              value = course.lessons;
+              this.value = course.lessons;
+            }
+            if (value < 0) {
+              value = 0;
+              this.value = 0;
+            }
+            
+            const progressData = loadData(course.name);
+            progressData[stage.key] = value;
+            saveData(course.name, progressData);
+            
+            const circle = document.getElementById(`${course.name}-${stage.key}-circle`);
+            updateCircle(circle, value, course.lessons);
+            updateTotalProgress(course);
+            
+            // مزامنة تلقائية عند التغيير
+            autoSyncWithCloud();
+          });
+          
+          const circle = document.createElement('div');
+          circle.className = 'circle';
+          circle.style.setProperty('--percent', '0deg');
+          circle.innerHTML = `<span>0%</span>`;
+          circle.id = `${course.name}-${stage.key}-circle`;
+          
+          updateCircle(circle, input.value, course.lessons);
+          
+          inputGroup.appendChild(input);
+          wrapper.appendChild(label);
+          wrapper.appendChild(inputGroup);
+          wrapper.appendChild(circle);
+          circleContainer.appendChild(wrapper);
+        });
+
+        card.appendChild(circleContainer);
+        
+        const courseLinkGroup = document.createElement('div');
+        courseLinkGroup.className = 'input-group';
+        
+        const courseLinkInput = document.createElement('input');
+        courseLinkInput.type = 'text';
+        courseLinkInput.placeholder = 'رابط المقرر العام';
+        courseLinkInput.className = 'course-link';
+        courseLinkInput.id = `${course.name}-link`;
+        courseLinkInput.value = progressData.course_link || '';
+        
+        courseLinkInput.addEventListener('input', () => {
+          const progressData = loadData(course.name);
+          progressData.course_link = courseLinkInput.value;
+          saveData(course.name, progressData);
+          updateCourseLink(course);
+          
+          // مزامنة تلقائية عند التغيير
+          autoSyncWithCloud();
+        });
+        
+        courseLinkGroup.appendChild(courseLinkInput);
+        card.appendChild(courseLinkGroup);
+        
+        const courseLinkDisplay = document.createElement('div');
+        courseLinkDisplay.className = 'course-link-display';
+        courseLinkDisplay.id = `${course.name}-link-display`;
+        card.appendChild(courseLinkDisplay);
+        
+        const progressSummary = document.createElement('div');
+        progressSummary.className = 'progress-summary';
+        
+        const summaryTitle = document.createElement('h3');
+        summaryTitle.textContent = 'ملخص التقدم';
+        
+        const totalProgressItem = document.createElement('div');
+        totalProgressItem.className = 'progress-item';
+        totalProgressItem.innerHTML = `
+          <span>التقدم الكلي:</span>
+          <span id="${course.name}-total-progress">0%</span>
+        `;
+        
+        const lessonsCompleted = document.createElement('div');
+        lessonsCompleted.className = 'progress-item';
+        lessonsCompleted.innerHTML = `
+          <span>الدروس المكتملة بشكل كلي:</span>
+          <span id="${course.name}-completed">0</span>
+        `;
+        
+        const totalLessons = document.createElement('div');
+        totalLessons.className = 'progress-item';
+        totalLessons.innerHTML = `
+          <span>إجمالي الدروس:</span>
+          <span>${course.lessons}</span>
+        `;
+        
+        const progressBar = document.createElement('div');
+        progressBar.className = 'progress-bar';
+        progressBar.innerHTML = `<div class="progress-fill" id="${course.name}-progress-fill" style="width: 0%"></div>`;
+        
+        progressSummary.appendChild(summaryTitle);
+        progressSummary.appendChild(totalProgressItem);
+        progressSummary.appendChild(lessonsCompleted);
+        progressSummary.appendChild(totalLessons);
+        progressSummary.appendChild(progressBar);
+        
+        card.appendChild(progressSummary);
+        dashboard.appendChild(card);
+        
+        updateTotalProgress(course);
+        updateCourseLink(course);
+      });
+    }
+
+    function updateCircle(circle, done, total) {
+      const percent = Math.min(100, Math.round((done / total) * 100));
+      circle.style.setProperty('--percent', `${percent * 3.6}deg`);
+      circle.innerHTML = `<span>${percent}%</span>`;
+    }
+
+    function updateTotalProgress(course) {
+      const progressData = loadData(course.name);
+      const totalProgress = calculateTotalProgress(course, progressData);
+      const fullyCompleted = calculateFullyCompleted(course, progressData);
+      
+      const totalProgressElement = document.getElementById(`total-${course.name}`);
+      if (totalProgressElement) {
+        totalProgressElement.textContent = `${totalProgress}%`;
+      }
+      
+      const totalProgressSummary = document.getElementById(`${course.name}-total-progress`);
+      if (totalProgressSummary) {
+        totalProgressSummary.textContent = `${totalProgress}%`;
+      }
+      
+      const completedElement = document.getElementById(`${course.name}-completed`);
+      if (completedElement) {
+        completedElement.textContent = `${fullyCompleted} من ${course.lessons}`;
+      }
+      
+      const progressFill = document.getElementById(`${course.name}-progress-fill`);
+      if (progressFill) {
+        progressFill.style.width = `${(fullyCompleted / course.lessons) * 100}%`;
+      }
+    }
+
+    function updateCourseLink(course) {
+      const progressData = loadData(course.name);
+      const linkDisplay = document.getElementById(`${course.name}-link-display`);
+      const linkInput = document.getElementById(`${course.name}-link`);
+      
+      if (!linkDisplay || !linkInput) return;
+      
+      linkDisplay.innerHTML = '';
+      
+      if (linkInput.value.trim() !== '') {
+        const linkElement = document.createElement('a');
+        linkElement.href = linkInput.value;
+        linkElement.target = '_blank';
+        linkElement.innerHTML = `<i class="fas fa-external-link-alt"></i> الانتقال إلى مقرر ${course.name}`;
+        linkDisplay.appendChild(linkElement);
+      }
+    }
+
+    function showModal(title, message, type = 'confirm') {
+      modalTitle.textContent = title;
+      modalMessage.textContent = message;
+      
+      if (type === 'info') {
+        modalConfirm.textContent = 'حسناً';
+        modalConfirm.style.display = 'inline-block';
+        modalCancel.style.display = 'none';
+      } else {
+        modalConfirm.textContent = 'نعم';
+        modalConfirm.style.display = 'inline-block';
+        modalCancel.style.display = 'inline-block';
+      }
+      
+      customModal.style.display = 'flex';
+      
+      return new Promise((resolve) => {
+        modalResolve = resolve;
+      });
+    }
+
+    function hideModal() {
+      customModal.style.display = 'none';
+    }
+
+    function initApp() {
+      createDashboard();
+      loadLastUpdateTime();
+      testCloudConnection();
+      
+      saveBtn.addEventListener('click', saveAllData);
+      resetBtn.addEventListener('click', resetAllData);
+      
+      modalConfirm.addEventListener('click', () => {
+        hideModal();
+        if (modalResolve) modalResolve(true);
+      });
+      
+      modalCancel.addEventListener('click', () => {
+        hideModal();
+        if (modalResolve) modalResolve(false);
+      });
+      
+      customModal.addEventListener('click', (e) => {
+        if (e.target === customModal) {
+          hideModal();
+          if (modalResolve) modalResolve(false);
+        }
+      });
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
